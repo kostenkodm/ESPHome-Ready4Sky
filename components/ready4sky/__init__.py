@@ -10,7 +10,7 @@ from esphome.const import (
   PLATFORM_ESP32,
 )
 from esphome.core import CORE
-from esphome.components.esp32 import add_idf_sdkconfig_option
+from esphome.components.esp32 import include_builtin_idf_component
 
 CODEOWNERS = ["@KomX"]
 CONFLICTS_WITH = ["esp32_ble_tracker", "esp32_ble_beacon"]
@@ -90,5 +90,13 @@ async def to_code(config):
     cg.add(var.set_monitor(params[CONF_MONITOR]))
     
     if CORE.is_esp32:
+        # Ready4Sky owns the Bluedroid stack; do not load ESPHome BLE tracker.
+        include_builtin_idf_component("bt")
         add_idf_sdkconfig_option("CONFIG_BT_ENABLED", True)
+        add_idf_sdkconfig_option("CONFIG_BT_BLUEDROID_ENABLED", True)
+        add_idf_sdkconfig_option("CONFIG_BT_BLE_ENABLED", True)
+        add_idf_sdkconfig_option("CONFIG_BT_NIMBLE_ENABLED", False)
+        add_idf_sdkconfig_option("CONFIG_BT_BLE_42_FEATURES_SUPPORTED", True)
+        add_idf_sdkconfig_option("CONFIG_BT_GATTC_ENABLE", True)
+        add_idf_sdkconfig_option("CONFIG_BT_GATTS_ENABLE", True)
     
