@@ -1,0 +1,16 @@
+name: SkyCooker ESPHome 2026.11.3
+on:
+  push:
+    branches: [esphome-2026-fix]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile ESP32-C3 fixture
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace ghcr.io/esphome/esphome:2026.11.3 compile tests/skycooker-esp32c3.yaml
