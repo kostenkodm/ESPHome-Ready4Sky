@@ -1,0 +1,77 @@
+# Compile-only fixture. No real network credentials or device addresses.
+esphome:
+  name: skycooker-ci
+
+esp32:
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: "CompileTest"
+  password: "compile-only-password"
+  ap:
+    ssid: "SkyCooker CI"
+    password: "compile-only-password"
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [ready4sky, skycooker]
+
+time:
+  - platform: homeassistant
+
+ready4sky:
+  id: r4s_gateway
+  scan_parameters:
+    monitor: false
+    interval: 150ms
+    window: 50ms
+    duration: 30s
+    active: true
+
+skycooker:
+  - mac_address: "02:00:00:00:00:01"
+    model: RMC-M92S
+    language: RU
+    autostart: false
+    informing:
+      status_indicator:
+        name: "Status"
+      signal_strength:
+        name: "RSSI"
+    controlling:
+      power:
+        name: "Power"
+      cooking_mode:
+        name: "Program"
+      post-heating:
+        name: "Post heating"
+      delay/cooking_time:
+        name: "Delay"
+      temperature_setting:
+        name: "Temperature setting"
+      timer_hours_setting:
+        name: "Hours"
+      timer_minutes_setting:
+        name: "Minutes"
+
+button:
+  - platform: restart
+    name: "Restart"
+
+sensor:
+  - platform: dht
+    pin: GPIO4
+    humidity:
+      name: "Humidity"
+    temperature:
+      name: "Temperature"
