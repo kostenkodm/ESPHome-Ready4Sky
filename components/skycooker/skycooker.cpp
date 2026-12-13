@@ -92,10 +92,11 @@ void SkyCooker::set_submode_data(uint8_t index, uint8_t mode, uint8_t time1, uin
 }
 
 void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timestamp) {
+  char hex_buffer[format_hex_pretty_size(BLE_BUFF_SIZE)];
   this->is_ready = false;
   if(data[2] != 0x06)
     ESP_LOGI(TAG, "%s NOTIFY: %s", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
   if((this->signal_strength_ != nullptr) && (timestamp > this->update_rssi_time)) {
     this->signal_strength_->publish_state(this->rssi);
     this->update_rssi_time = timestamp + this->update_rssi_period;  
@@ -159,7 +160,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
         mod.set_index(this->cooker_state.viz_mode[this->cooker_state.bowl_num]);
         mod.perform();
         ESP_LOGI(TAG, "%s NOTIFY: %s (mode or state)", this->mnf_model.c_str(),
-                format_hex_pretty(data, data_len).c_str());
+                format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         switch(data[11]) {
           case 0x00: {
             this->indication.text_condition = (this->cooker_state.language == 0x01) ? RU[0] : EN[0];
@@ -224,7 +225,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.submode[this->cooker_state.bowl_num] != data[4]) {
         this->cooker_state.submode[this->cooker_state.bowl_num] = data[4];
         ESP_LOGI(TAG, "%s NOTIFY: %s (submode)", this->mnf_model.c_str(),
-                format_hex_pretty(data, data_len).c_str());
+                format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         if(this->submode_ != nullptr) {
           auto smod = this->submode_->make_call();
           smod.set_index(data[4]);
@@ -235,7 +236,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.temperature[this->cooker_state.bowl_num] != data[5]) {
         this->cooker_state.temperature[this->cooker_state.bowl_num] = data[5];
         ESP_LOGI(TAG, "%s NOTIFY: %s (temperature)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         if(this->temperature_ != nullptr) {
           auto tcs = this->temperature_->make_call();
           tcs.set_value((float)data[5]);
@@ -247,7 +248,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.hours[this->cooker_state.bowl_num] != data[6]) {
         this->cooker_state.hours[this->cooker_state.bowl_num] = data[6];
         ESP_LOGI(TAG, "%s NOTIFY: %s (timer hours)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         if((this->timer_hours_ != nullptr) && (!this->cooker_state.timer_mode)) {
           auto hcs = this->timer_hours_->make_call();
           hcs.set_value((float)data[6]);
@@ -259,7 +260,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.minutes[this->cooker_state.bowl_num] != data[7]) {
         this->cooker_state.minutes[this->cooker_state.bowl_num] = data[7];
         ESP_LOGI(TAG, "%s NOTIFY: %s (timer minutes)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         if((this->timer_minutes_ != nullptr) && (!this->cooker_state.timer_mode)) { 
           auto mcs = this->timer_minutes_->make_call();
           mcs.set_value((float)data[7]);
@@ -271,7 +272,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.wait_hours[this->cooker_state.bowl_num] != (int8_t)(data[8]-data[6])) {
         this->cooker_state.wait_hours[this->cooker_state.bowl_num] = (int8_t)(data[8]-data[6]);
         ESP_LOGI(TAG, "%s NOTIFY: %s (wait hours)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         this->indication.update = true;
         if((this->timer_hours_ != nullptr) && (this->cooker_state.timer_mode)) {
           auto hcs = this->timer_hours_->make_call();
@@ -284,7 +285,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.wait_minutes[this->cooker_state.bowl_num] != (int8_t)(data[9]-data[7])) {
         this->cooker_state.wait_minutes[this->cooker_state.bowl_num] = (int8_t)(data[9]-data[7]);
         ESP_LOGI(TAG, "%s NOTIFY: %s (wait minutes)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         this->indication.update = true;
         if((this->timer_minutes_ != nullptr) && (this->cooker_state.timer_mode)) { 
           auto mcs = this->timer_minutes_->make_call();
@@ -297,7 +298,7 @@ void SkyCooker::parse_response_(uint8_t *data, int8_t data_len, uint32_t timesta
       if(this->cooker_state.heat[this->cooker_state.bowl_num] != data[10]) {
         this->cooker_state.heat[this->cooker_state.bowl_num] = data[10];
         ESP_LOGI(TAG, "%s NOTIFY: %s (postheat)", this->mnf_model.c_str(),
-              format_hex_pretty(data, data_len).c_str());
+              format_hex_pretty_to(hex_buffer, data, data_len, '.'));
         this->cooker_state.postheat = (data[10] == 0x01) ? true : false;
         if(this->postheat_ != nullptr)
           this->postheat_->publish_state(this->cooker_state.postheat);
@@ -387,8 +388,9 @@ void SkyCooker::send_(uint8_t command) {
               ESP_GATT_WRITE_TYPE_RSP, ESP_GATT_AUTH_REQ_NONE);
     if ((status == ESP_GATT_OK) && (this->send_data[2] != 0x06)) {
 //    if (status == ESP_GATT_OK) {
+        char hex_buffer[format_hex_pretty_size(BLE_BUFF_SIZE)];
         ESP_LOGD(TAG, "%s SEND:   %s", this->mnf_model.c_str(),
-              format_hex_pretty(this->send_data, this->send_data_len).c_str());
+              format_hex_pretty_to(hex_buffer, this->send_data, this->send_data_len, '.'));
         this->send_data_len = 0;
     }
   }
